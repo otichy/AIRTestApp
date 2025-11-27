@@ -19,14 +19,18 @@ ui <- fluidPage(
   sidebarLayout(
     sidebarPanel(
       width = 3,
-      selectInput("manufacturer", "Manufacturer",
-                  choices = c("(All)" = "__all__", unique(as.character(ggplot2::mpg$manufacturer))),
-                  selected = "__all__",
-                  multiple = TRUE),
-      selectInput("model", "Model",
-                  choices = c("(All)" = "__all__", unique(as.character(ggplot2::mpg$model))),
-                  selected = "__all__",
-                  multiple = TRUE),
+      selectInput(
+        "manufacturer", "Manufacturer",
+        choices = sort(unique(ggplot2::mpg$manufacturer)),
+        selected = sort(unique(ggplot2::mpg$manufacturer)),
+        multiple = TRUE
+      ),
+      selectInput(
+        "model", "Model",
+        choices = sort(unique(ggplot2::mpg$model)),
+        selected = sort(unique(ggplot2::mpg$model)),
+        multiple = TRUE
+      ),
       sliderInput("year", "Year",
                   min = min(ggplot2::mpg$year), max = max(ggplot2::mpg$year),
                   value = c(min(ggplot2::mpg$year), max(ggplot2::mpg$year)), step = 1, sep = ""),
@@ -92,11 +96,25 @@ server <- function(input, output, session) {
     }
   })
   observeEvent(input$trans, {
-    if (identical(input$trans, "__all__")) {
+    if ("__all__" %in% input$trans) {
       updateSelectInput(session, "trans",
                         selected = unique(as.character(ggplot2::mpg$trans)))
     }
-  })
+  }, ignoreNULL = FALSE)
+
+  observeEvent(input$manufacturer, {
+    manu <- input$manufacturer
+    if (is.null(manu) || length(manu) == 0) {
+      model_choices <- sort(unique(ggplot2::mpg$model))
+    } else {
+      model_choices <- sort(unique(ggplot2::mpg$model[ggplot2::mpg$manufacturer %in% manu]))
+    }
+    # keep current selection if still valid, otherwise select all available models
+    current_sel <- isolate(input$model)
+    valid_sel <- intersect(current_sel, model_choices)
+    new_sel <- if (length(valid_sel) > 0) valid_sel else model_choices
+    updateSelectInput(session, "model", choices = model_choices, selected = new_sel)
+  }, ignoreNULL = FALSE)
 
   filtered <- reactive({
     df <- ggplot2::mpg
