@@ -19,14 +19,37 @@ ui <- fluidPage(
   sidebarLayout(
     sidebarPanel(
       width = 3,
-      selectInput("manufacturer", "Manufacturer",
-                  choices = c("(All)" = "__all__", unique(as.character(ggplot2::mpg$manufacturer))),
-                  selected = "__all__",
-                  multiple = TRUE),
-      selectInput("model", "Model",
-                  choices = c("(All)" = "__all__", unique(as.character(ggplot2::mpg$model))),
-                  selected = "__all__",
-                  multiple = TRUE),
+      # Manufacturer with clear button
+      fluidRow(
+        column(
+          width = 9,
+          selectInput("manufacturer", "Manufacturer",
+                      choices = c("(All)" = "__all__", unique(as.character(ggplot2::mpg$manufacturer))),
+                      selected = "__all__",
+                      multiple = TRUE)
+        ),
+        column(
+          width = 3,
+          actionButton("clear_manufacturer", label = NULL, icon = icon("times"),
+                       style = "margin-top: 25px;")
+        )
+      ),
+
+      # Model with clear button
+      fluidRow(
+        column(
+          width = 9,
+          selectInput("model", "Model",
+                      choices = c("(All)" = "__all__", unique(as.character(ggplot2::mpg$model))),
+                      selected = "__all__",
+                      multiple = TRUE)
+        ),
+        column(
+          width = 3,
+          actionButton("clear_model", label = NULL, icon = icon("times"),
+                       style = "margin-top: 25px;")
+        )
+      ),
       sliderInput("year", "Year",
                   min = min(ggplot2::mpg$year), max = max(ggplot2::mpg$year),
                   value = c(min(ggplot2::mpg$year), max(ggplot2::mpg$year)), step = 1, sep = ""),
@@ -54,7 +77,9 @@ ui <- fluidPage(
       sliderInput("alpha", "Point alpha", min = 0.1, max = 1, value = 0.8),
       downloadButton("download_csv", "Download filtered CSV"),
       br(), br(),
-      downloadButton("download_plot", "Download plot (PNG)")
+      downloadButton("download_plot", "Download plot (PNG)"),
+      br(), br(),
+      actionButton("reset_filters", "Reset filters", icon = icon("undo"), class = "btn-warning")
     ),
 
     mainPanel(
@@ -176,6 +201,28 @@ server <- function(input, output, session) {
       ggplot2::ggsave(file, plot = g, width = 10, height = 6, dpi = 150)
     }
   )
+
+  observeEvent(input$clear_manufacturer, {
+    updateSelectInput(session, "manufacturer", selected = "__all__")
+  })
+
+  observeEvent(input$clear_model, {
+    updateSelectInput(session, "model", selected = "__all__")
+  })
+
+  observeEvent(input$reset_filters, {
+    updateSelectInput(session, "manufacturer", selected = "__all__")
+    updateSelectInput(session, "model", selected = "__all__")
+    updateSliderInput(session, "year", value = c(min(ggplot2::mpg$year), max(ggplot2::mpg$year)))
+    updateCheckboxGroupInput(session, "cyl", selected = unique(ggplot2::mpg$cyl))
+    updateSelectInput(session, "trans", selected = "__all__")
+    updateSelectInput(session, "xvar", selected = "displ")
+    updateSelectInput(session, "yvar", selected = "hwy")
+    updateSelectInput(session, "colorBy", selected = "class")
+    updateSelectInput(session, "facet", selected = "__none__")
+    updateCheckboxInput(session, "smooth", value = FALSE)
+    updateSliderInput(session, "alpha", value = 0.8)
+  })
 }
 
 shinyApp(ui, server)
